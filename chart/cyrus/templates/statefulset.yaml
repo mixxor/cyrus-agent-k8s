@@ -99,6 +99,10 @@ spec:
               value: /home/cyrus/.cyrus
             - name: CYRUS_WORKTREE_MAX_AGE_DAYS
               value: {{ .Values.cyrus.worktreeMaxAgeDays | int | quote }}
+            - name: CYRUS_WATCHDOG_INTERVAL_SECONDS
+              value: {{ .Values.cyrus.watchdog.intervalSeconds | int | quote }}
+            - name: CYRUS_WATCHDOG_GRACE_SECONDS
+              value: {{ .Values.cyrus.watchdog.graceSeconds | int | quote }}
             {{- with .Values.cyrus.webhookIpValidation }}
             - name: WEBHOOK_IP_VALIDATION
               value: {{ . | quote }}

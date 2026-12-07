@@ -58,6 +58,16 @@ cyrus:
   # the entrypoint rather than a CronJob because the volume is RWO.
   worktreeMaxAgeDays: 7
 
+  # Ends Claude runners whose worktree is gone: Cyrus leaves the runner of an
+  # issue that reached a terminal state running in its deleted worktree, where
+  # it holds a maxConcurrentSessions slot until the pod restarts. A runner is
+  # ended when it is older than graceSeconds and its working directory is
+  # deleted, or sits in a repository's own workspaceBaseDir without a .git.
+  # intervalSeconds 0 disables.
+  watchdog:
+    intervalSeconds: 60
+    graceSeconds: 120
+
   # Cyrus validates webhook source IPs against each provider's published ranges,
   # and turns this on automatically whenever CYRUS_HOST_EXTERNAL=true — which
   # this chart always sets. Left unset here, so upstream's default applies.

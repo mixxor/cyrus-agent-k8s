@@ -146,8 +146,8 @@ RUN set -eux; \
     HOME=/root mise --version; \
     chown -R 1000:1000 /home/cyrus
 
-COPY --chown=1000:1000 entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod 0755 /usr/local/bin/entrypoint.sh
+COPY --chown=1000:1000 entrypoint.sh watchdog.sh /usr/local/bin/
+RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/watchdog.sh
 
 USER 1000:1000
 WORKDIR /home/cyrus

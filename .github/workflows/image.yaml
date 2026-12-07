@@ -301,6 +301,10 @@ jobs:
             pullPolicy: Never
           cyrus:
             baseUrl: https://cyrus.example.invalid
+            # Short enough for the watchdog step to finish in seconds.
+            watchdog:
+              intervalSeconds: 5
+              graceSeconds: 0
           secrets:
             existingSecret: cyrus-secrets
           persistence:
@@ -356,6 +360,39 @@ jobs:
             w=$CYRUS_HOME/worktrees
             [ ! -e "$w/SMOKE-1" ] || { echo "stale SMOKE-1 was kept" >&2; exit 1; }
             [ -f "$w/SMOKE-2/a" ] || { echo "fresh SMOKE-2 was removed" >&2; exit 1; }'
+
+      # Two stand-ins for Claude runners, named and flagged like the SDK's: one
+      # whose worktree is deleted under it (the orphan Cyrus leaves behind when
+      # an issue reaches a terminal state) and one in a live folder.
+      - name: Assert the watchdog ends only the orphaned runner
+        run: |
+          # shellcheck disable=SC2016  # expanded by the pod's shell, not the runner's
+          kubectl -n "$NS" exec "$POD" -- sh -c '
+            bin=$CYRUS_HOME/smoke/claude-agent-sdk-linux-x64
+            mkdir -p "$bin" "$CYRUS_HOME/worktrees/SMOKE-GONE" "$CYRUS_HOME/worktrees/SMOKE-LIVE"
+            printf "#!/bin/sh\nsleep 600\n" > "$bin/claude"; chmod +x "$bin/claude"
+            for i in GONE LIVE; do
+              (cd "$CYRUS_HOME/worktrees/SMOKE-$i" || exit 1
+                nohup "$bin/claude" --output-format stream-json >/dev/null 2>&1 &
+                echo $! > "$CYRUS_HOME/smoke/$i.pid")
+            done
+            sleep 1
+            rm -rf "$CYRUS_HOME/worktrees/SMOKE-GONE"'
+          for _ in $(seq 1 12); do
+            # shellcheck disable=SC2016  # expanded by the pod's shell, not the runner's
+            if kubectl -n "$NS" exec "$POD" -- sh -c '! kill -0 "$(cat "$CYRUS_HOME/smoke/GONE.pid")" 2>/dev/null'; then
+              break
+            fi
+            sleep 5
+          done
+          # shellcheck disable=SC2016  # expanded by the pod's shell, not the runner's
+          kubectl -n "$NS" exec "$POD" -- sh -c '
+            ! kill -0 "$(cat "$CYRUS_HOME/smoke/GONE.pid")" 2>/dev/null || {
+              echo "runner in the deleted worktree is still alive" >&2; exit 1; }
+            kill -0 "$(cat "$CYRUS_HOME/smoke/LIVE.pid")" || {
+              echo "runner in the live folder was ended" >&2; exit 1; }
+            kill "$(cat "$CYRUS_HOME/smoke/LIVE.pid")"'
+          kubectl -n "$NS" logs "$POD" | grep -F "[watchdog] ending orphaned runner" | grep -F "issue=SMOKE-GONE"
 
       # Webhook signature: HMAC-SHA256 of the raw body with LINEAR_WEBHOOK_SECRET,
       # hex, in the linear-signature header. The 200 proves the secret travels

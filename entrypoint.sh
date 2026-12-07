@@ -390,5 +390,13 @@ if [[ "${CYRUS_WORKTREE_MAX_AGE_DAYS:-0}" -gt 0 ]]; then
     done
 fi
 
+# --- 6. orphaned runner watchdog ----------------------------------------------
+#
+# Started before the exec so it lives as long as the container: it ends Claude
+# runners whose worktree is gone, which otherwise hold a session slot until the
+# pod restarts. See watchdog.sh.
+
+/usr/local/bin/watchdog.sh &
+
 log "starting cyrus ${CYRUS_VERSION} on port ${CYRUS_SERVER_PORT:-3456}"
 exec cyrus "$@"
