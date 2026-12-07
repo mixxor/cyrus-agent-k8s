@@ -49,6 +49,10 @@ Each of these looks healthy while doing nothing:
 - **Worktree pruning.** Worktrees in which nothing changed for `cyrus.worktreeMaxAgeDays` are removed at start,
   never with uncommitted changes. A multi-repo issue folder goes with its last worktree; folders git does not
   track (issues with no repository) go by age alone.
+- **Orphaned runners.** When an issue reaches a terminal state, Cyrus deletes its worktree but can leave the Claude
+  runner running, holding a `maxConcurrentSessions` slot until restart while new sessions queue. A watchdog in the
+  pod ends such runners (`cyrus.watchdog`): deleted working directory, or a folder without `.git` in a repository's
+  own `workspaceBaseDir`. Each one is logged as `[watchdog] ending orphaned runner …`.
 
 Besides the render assertions, CI installs the chart into kind with the image from the same commit and checks the
 running pod: the pinned cyrus-ai serves, `/linear-webhook` refuses foreign IPs, unsigned and wrongly signed
