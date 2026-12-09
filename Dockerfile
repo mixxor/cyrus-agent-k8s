@@ -23,7 +23,7 @@
 # "reproducible" and "whatever :2.8 means today" are different things.
 # Renovate keeps these current.
 # renovate: datasource=docker depName=node versioning=docker
-ARG NODE_IMAGE=node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9
+ARG NODE_IMAGE=node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f
 # renovate: datasource=docker depName=composer versioning=docker
 ARG COMPOSER_IMAGE=composer:2.11@sha256:0049ce90b432795bf413a738b073963ada1a689e1a8708104684baafe94586ec
 
